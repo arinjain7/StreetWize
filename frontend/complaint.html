@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Submit Complaint</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="theme.css" rel="stylesheet">
+    <script src="config.js"></script>
+</head>
+
+<body class="min-h-screen flex justify-center items-center">
+
+    <div class="bg-white p-6 rounded-xl card w-96">
+        <div class="flex items-center justify-between mb-3">
+            <button onclick="location.href=`vendor_profile.html?id=${new URLSearchParams(location.search).get('id')}`" class="text-sm link">← Back</button>
+            <button onclick="logout()" class="text-sm link">Logout</button>
+        </div>
+        <h2 class="text-2xl font-bold mb-4">Submit Complaint</h2>
+
+        <label class="block text-gray-700 font-bold mb-2">Issue Type</label>
+        <select id="issueType" class="w-full border p-2 mb-4 rounded">
+            <option value="Hygiene">Hygiene Issue</option>
+            <option value="Quality">Food Quality</option>
+            <option value="Behavior">Rude Behavior</option>
+            <option value="Overpricing">Overpricing</option>
+            <option value="Other">Other</option>
+        </select>
+
+        <label class="block text-gray-700 font-bold mb-2">Description</label>
+        <textarea id="complaintText" class="w-full border p-2 rounded" rows="4"
+            placeholder="Describe the issue..."></textarea>
+        <div class="helper mb-4"><span id="count">0</span>/500</div>
+
+        <button onclick="submitComplaint()" class="w-full btn btn-danger py-2 rounded">
+            Submit Complaint
+        </button>
+    </div>
+
+    <div id="toast" role="status" aria-live="polite" class="hidden fixed top-5 right-5 max-w-sm px-6 py-4 rounded shadow-lg text-white font-bold z-50">
+    </div>
+
+    <script>
+        const id = new URLSearchParams(window.location.search).get("id");
+        if (!id) {
+            showToast("No Vendor ID specified!", true);
+            setTimeout(() => window.location.replace("consumer.html"), 2000);
+        }
+        const API = window.API_BASE;
+        // session guard
+        try {
+            const sess = JSON.parse(localStorage.getItem("session") || "{}");
+            if (!sess || sess.role !== "consumer") { setFlash && setFlash("Please login to continue", true); location.href = "login.html?role=consumer"; }
+        } catch { setFlash && setFlash("Please login to continue", true); location.href = "login.html?role=consumer"; }
+
+        function showToast(message, isError = false) {
+            const toast = document.getElementById("toast");
+            toast.innerText = message;
+            toast.className = `fixed top-5 right-5 max-w-sm px-6 py-4 rounded shadow-lg text-white font-bold z-50 ${isError ? 'bg-red-500' : 'bg-green-600'}`;
+            toast.classList.remove("hidden");
+            setTimeout(() => toast.classList.add("hidden"), 3000);
+        }
+        try { if (window.consumeFlash) window.consumeFlash(showToast); } catch {}
+
+        async function submitComplaint() {
+            const type = document.getElementById("issueType").value;
+            const textRaw = document.getElementById("complaintText").value.trim();
+            const submitBtn = document.querySelector("button[onclick='submitComplaint()']");
+
+            if (!textRaw) return showToast("Please allow us to know what happened", true);
+            if (textRaw.length < 10) return showToast("Please provide at least 10 characters", true);
+            const limited = textRaw.slice(0, 500);
+
+            const fullText = `[${type}] ${limited}`;
+
+            if (!id) return showToast("Error: ID missing", true);
+
+            try {
+                submitBtn.disabled = true;
+                const originalText = submitBtn.innerText;
+                submitBtn.innerText = "Submitting...";
+
+                const res = await fetch(`${API}/complaint/${id}`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ text: fullText })
+                });
+                if (!res.ok) throw new Error(`Backend API failed: ${res.status} ${res.statusText}`);
+                await res.json();
+
+                showToast("Complaint submitted");
+                setTimeout(() => {
+                    window.location.replace(`vendor_profile.html?id=${id}`);
+                }, 600);
+            } catch (err) {
+                showToast("Error submitting complaint: " + err.message, true);
+                console.error(err);
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerText = "Submit Complaint";
+                }
+            }
+        }
+        // live counter
+        const ta = document.getElementById("complaintText");
+        const cnt = document.getElementById("count");
+        ta.addEventListener("input", () => {
+            const text = ta.value.slice(0, 500);
+            if (text !== ta.value) ta.value = text;
+            cnt.innerText = text.trim().length;
+        });
+        function logout() {
+            try { localStorage.removeItem("session"); } catch {}
+            location.href = "index.html";
+        }
+    </script>
+
+</body>
+
+</html>

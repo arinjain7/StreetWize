@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" fill="none">
+  <defs>
+    <linearGradient id="grad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0ea5e9" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#22c55e" stop-opacity="0.12"/>
+    </linearGradient>
+    <radialGradient id="glow1" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse"
+      gradientTransform="translate(300 120) rotate(45) scale(500 300)">
+      <stop stop-color="#0ea5e9" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#0ea5e9" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse"
+      gradientTransform="translate(1640 940) rotate(45) scale(560 360)">
+      <stop stop-color="#22c55e" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#22c55e" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="qrGrid" width="56" height="56" patternUnits="userSpaceOnUse">
+      <rect x="0" y="0" width="56" height="56" fill="transparent"/>
+      <rect x="1" y="1" width="54" height="54" rx="8" ry="8" stroke="#0ea5e9" stroke-opacity="0.08" stroke-width="1"/>
+      <rect x="16" y="16" width="10" height="10" rx="2" fill="#0ea5e9" fill-opacity="0.10"/>
+    </pattern>
+  </defs>
+
+  <!-- soft gradient + glows -->
+  <rect width="1920" height="1080" fill="url(#grad)"/>
+  <rect width="1920" height="1080" fill="url(#qrGrid)"/>
+  <rect width="1920" height="1080" fill="url(#glow1)"/>
+  <rect width="1920" height="1080" fill="url(#glow2)"/>
+
+  <!-- rupee emblem -->
+  <g transform="translate(960,520)" opacity="0.20">
+    <circle cx="0" cy="0" r="140" fill="#22c55e" fill-opacity="0.08" stroke="#22c55e" stroke-opacity="0.18"/>
+    <text x="0" y="38" text-anchor="middle" font-family="Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial" font-size="140" fill="#22c55e" fill-opacity="0.28">₹</text>
+  </g>
+
+  <!-- subtle Indian street-food icons -->
+  <!-- tea kettle -->
+  <g transform="translate(1520,820) scale(1.1)" opacity="0.20">
+    <rect x="-40" y="-26" width="80" height="52" rx="10" fill="#0ea5e9" fill-opacity="0.06" stroke="#0ea5e9" stroke-opacity="0.22" stroke-width="2"/>
+    <path d="M-18 -30 C-10 -46, 10 -46, 18 -30" fill="none" stroke="#0ea5e9" stroke-opacity="0.22" stroke-width="3"/>
+    <path d="M-26 -26 h52 v16 c0 8 -8 14 -26 14 c-18 0 -26 -6 -26 -14 z" fill="#0ea5e9" fill-opacity="0.08"/>
+  </g>
+  <!-- dosa tawa -->
+  <g transform="translate(360,920) scale(1.15)" opacity="0.18">
+    <ellipse cx="0" cy="0" rx="100" ry="28" fill="#0ea5e9" fill-opacity="0.06" stroke="#0ea5e9" stroke-opacity="0.20" stroke-width="2"/>
+    <rect x="96" y="-6" width="40" height="12" rx="6" fill="#0ea5e9" fill-opacity="0.10"/>
+    <ellipse cx="-14" cy="-4" rx="28" ry="9" fill="#22c55e" fill-opacity="0.10"/>
+    <ellipse cx="28" cy="0" rx="26" ry="8" fill="#22c55e" fill-opacity="0.08"/>
+  </g>
+  <!-- hand cart -->
+  <g transform="translate(1230,280) scale(0.9)" opacity="0.18">
+    <rect x="-120" y="0" width="240" height="90" rx="8" fill="#0ea5e9" fill-opacity="0.06" stroke="#0ea5e9" stroke-opacity="0.22"/>
+    <rect x="-130" y="-36" width="260" height="36" rx="6" fill="#0ea5e9" fill-opacity="0.08"/>
+    <circle cx="-70" cy="110" r="24" stroke="#0ea5e9" stroke-opacity="0.22" fill="#0ea5e9" fill-opacity="0.06"/>
+    <circle cx="70" cy="110" r="24" stroke="#0ea5e9" stroke-opacity="0.22" fill="#0ea5e9" fill-opacity="0.06"/>
+    <rect x="-6" y="90" width="12" height="24" fill="#0ea5e9" fill-opacity="0.10"/>
+  </g>
+</svg>

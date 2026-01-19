@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Vendor Profile</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="theme.css" rel="stylesheet">
+    <script src="config.js"></script>
+</head>
+
+<body class="min-h-screen flex justify-center items-center">
+
+    <div class="bg-white p-6 rounded-xl card w-96">
+        <div class="flex items-center justify-between mb-3">
+            <button onclick="location.href='consumer.html'" class="text-sm link">← Back</button>
+            <button onclick="logout()" class="text-sm link">Logout</button>
+        </div>
+        <div id="skel" class="skeleton-card mb-3">
+            <div class="skeleton skeleton-line" style="width:60%; margin-bottom:10px;"></div>
+            <div class="skeleton skeleton-line" style="width:40%;"></div>
+        </div>
+        <div class="flex items-center gap-3 mb-2">
+            <span id="avatarWrap" class="tooltip" data-tooltip="">
+                <div id="avatar" class="avatar">V</div>
+            </span>
+            <div>
+                <h2 id="name" class="text-2xl font-bold"></h2>
+                <p id="loc" class="text-gray-600"></p>
+            </div>
+        </div>
+        <div class="text-xs text-gray-500 mb-2">
+            <p>FSSAI: <span id="fssai_disp"></span></p>
+            <p>PAN: <span id="pan_disp"></span></p>
+        </div>
+
+        <div class="mb-4">
+            <span id="risk" class="badge">
+            </span>
+        </div>
+
+        <div class="input-group mb-1">
+            <span class="prefix">₹</span>
+            <input id="amount" type="number" placeholder="Enter Amount" min="1" step="0.01">
+        </div>
+        <div class="helper mb-2">Secure payment to vendor (demo flow)</div>
+
+        <button id="payBtn" onclick="pay()" class="w-full btn btn-success py-2 rounded mb-2" disabled>
+            Pay
+        </button>
+
+        <button onclick="fileComplaint()" class="w-full btn btn-danger py-2 rounded">
+            File a Complaint
+        </button>
+    </div>
+
+    <div id="toast" role="status" aria-live="polite" class="hidden fixed top-5 right-5 max-w-sm px-6 py-4 rounded shadow-lg text-white font-bold z-50">
+    </div>
+
+    <script>
+        const id = new URLSearchParams(location.search).get("id");
+        const API = window.API_BASE;
+        // session guard
+        try {
+            const sess = JSON.parse(localStorage.getItem("session") || "{}");
+            if (!sess || !sess.role) { setFlash && setFlash("Please login to continue", true); location.href = "index.html"; }
+        } catch { setFlash && setFlash("Please login to continue", true); location.href = "index.html"; }
+        
+
+        function showToast(message, isError = false) {
+            const toast = document.getElementById("toast");
+            toast.innerText = message;
+            toast.className = `fixed top-5 right-5 max-w-sm px-6 py-4 rounded shadow-lg text-white font-bold z-50 ${isError ? 'bg-red-500' : 'bg-green-600'}`;
+            toast.classList.remove("hidden");
+            setTimeout(() => toast.classList.add("hidden"), 3000);
+        }
+        try { if (window.consumeFlash) window.consumeFlash(showToast); } catch {}
+
+        const skel = document.getElementById("skel");
+        fetch(`${API}/vendor/${id}`)
+            .then(r => {
+                if (!r.ok) throw new Error("Vendor not found");
+                return r.json();
+            })
+            .then(v => {
+                const displayName = v.name && v.name.trim() ? v.name : "Vendor";
+                name.innerText = displayName;
+                loc.innerText = v.location ? `Location: ${v.location}` : "";
+                const initial = displayName.trim().charAt(0).toUpperCase();
+                const av = document.getElementById("avatar");
+                av.innerText = initial || "V";
+                // instant tooltip via CSS (avoid native title delay)
+                const wrap = document.getElementById("avatarWrap");
+                wrap.setAttribute("data-tooltip", displayName);
+                av.setAttribute("aria-label", displayName);
+                function maskId(val, last = 4) {
+                    const str = (val === undefined || val === null) ? "" : String(val);
+                    if (!str) return "";
+                    const tail = str.slice(-last);
+                    const padLen = Math.max(0, str.length - last);
+                    return "•".repeat(padLen) + tail;
+                }
+                fssai_disp.innerText = maskId(v.fssai, 4);
+                pan_disp.innerText = maskId(v.pan, 4);
+            })
+            .then(() => { if (skel) skel.style.display = "none"; })
+            .catch(err => {
+                showToast("Unable to load vendor: " + err.message, true);
+                setTimeout(() => location.href = "consumer.html", 1200);
+            });
+
+        fetch(`${API}/risk/${id}`)
+            .then(r => r.json())
+            .then(d => {
+                if (d.risk === "High") {
+                    risk.className = "badge badge-danger";
+                    risk.innerHTML = `<span class="dot"></span> Risk: High`;
+                } else {
+                    risk.className = "badge badge-success";
+                    risk.innerHTML = `<span class="dot"></span> Risk: Low`;
+                }
+            })
+            .catch(() => {
+                // non-blocking: just show helper toast
+                showToast("Risk score unavailable", true);
+            });
+
+        async function pay() {
+            const valStr = document.getElementById("amount").value;
+            const val = parseFloat(valStr);
+            if (!isFinite(val) || val <= 0) return showToast("Please enter a valid amount greater than 0", true);
+
+            try {
+                const res = await fetch(`${API}/pay/${id}`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ amount: Number(val.toFixed(2)) })
+                });
+                if (!res.ok) throw new Error("Payment failed");
+                showToast(`Payment of ₹${val.toFixed(2)} successful`);
+                location.reload();
+            } catch (e) {
+                showToast("Payment failed, please try again", true);
+            }
+        }
+
+
+        function fileComplaint() {
+            if (!id) return showToast("Error: No Vendor ID found", true);
+            window.location.href = `complaint.html?id=${id}`;
+        }
+        function logout() {
+            try { localStorage.removeItem("session"); } catch {}
+            location.href = "index.html";
+        }
+        // Enable/disable pay button by input
+        const amountInput = document.getElementById("amount");
+        const payBtn = document.getElementById("payBtn");
+        function validAmount() {
+            const v = parseFloat(amountInput.value);
+            return (isFinite(v) && v > 0);
+        }
+        amountInput.addEventListener("input", () => { payBtn.disabled = !validAmount(); });
+        amountInput.addEventListener("blur", () => {
+            const v = parseFloat(amountInput.value);
+            if (isFinite(v) && v > 0) amountInput.value = v.toFixed(2);
+        });
+    </script>
+
+</body>
+
+</html>

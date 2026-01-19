@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Vendor Created</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="theme.css" rel="stylesheet">
+    <script src="config.js"></script>
+</head>
+
+<body class="min-h-screen flex justify-center items-center">
+
+    <div class="bg-white p-6 rounded-xl card w-96">
+        <div class="flex items-center justify-between mb-3">
+            <button onclick="location.href='index.html'" class="text-sm link">← Home</button>
+            <button onclick="logout()" class="text-sm link">Logout</button>
+        </div>
+        <div id="skel" class="skeleton-card mb-3">
+            <div class="skeleton skeleton-line" style="width:60%; margin-bottom:10px;"></div>
+            <div class="skeleton skeleton-line" style="width:40%;"></div>
+        </div>
+        <div class="flex items-center gap-3 mb-2">
+            <span id="avatarWrap" class="tooltip" data-tooltip="">
+                <div id="avatar" class="avatar">V</div>
+            </span>
+            <div>
+                <h2 id="name" class="text-2xl font-bold">Vendor</h2>
+                <p id="loc" class="text-gray-600"></p>
+            </div>
+        </div>
+        <div class="text-xs text-gray-500 mb-3">
+            <p>FSSAI: <span id="fssai_disp"></span></p>
+            <p>PAN: <span id="pan_disp"></span></p>
+        </div>
+
+        <div class="mb-4">
+            <span id="risk" class="badge"><span class="dot"></span> Risk</span>
+        </div>
+
+        <div class="grid gap-2">
+            <a id="viewProfile" class="w-full btn btn-primary py-2 rounded text-center" href="#">View Full Profile</a>
+            <a class="w-full btn py-2 rounded text-center" href="vendor_onboard.html">Create Another Vendor</a>
+        </div>
+    </div>
+
+    <div id="toast" role="status" aria-live="polite" class="hidden fixed top-5 right-5 max-w-sm px-6 py-4 rounded shadow-lg text-white font-bold z-50">
+    </div>
+
+<script>
+const id = new URLSearchParams(location.search).get("id");
+// session guard
+try {
+    const sess = JSON.parse(localStorage.getItem("session") || "{}");
+    if (!sess || !sess.role) { location.href = "index.html"; }
+} catch { location.href = "index.html"; }
+const API = window.API_BASE;
+
+function showToast(message, isError = false) {
+    const toast = document.getElementById("toast");
+    toast.innerText = message;
+    toast.className = `fixed top-5 right-5 max-w-sm px-6 py-4 rounded shadow-lg text-white font-bold z-50 ${isError ? 'bg-red-500' : 'bg-green-600'}`;
+    toast.classList.remove("hidden");
+    setTimeout(() => toast.classList.add("hidden"), 3000);
+}
+
+function logout() {
+    try { localStorage.removeItem("session"); } catch {}
+    location.href = "index.html";
+}
+
+if (!id) {
+    showToast("No Vendor ID found", true);
+    setTimeout(() => location.href = "index.html", 1000);
+}
+
+const skel = document.getElementById("skel");
+fetch(`${API}/vendor/${id}`)
+    .then(r => {
+        if (!r.ok) throw new Error("Vendor not found");
+        return r.json();
+    })
+    .then(v => {
+        const displayName = v.name && v.name.trim() ? v.name : "Vendor";
+        name.innerText = displayName;
+        loc.innerText = v.location ? `Location: ${v.location}` : "";
+        const initial = displayName.trim().charAt(0).toUpperCase();
+        const av = document.getElementById("avatar");
+        av.innerText = initial || "V";
+        const wrap = document.getElementById("avatarWrap");
+        wrap.setAttribute("data-tooltip", displayName);
+        av.setAttribute("aria-label", displayName);
+        function maskId(val, last = 4) {
+            const str = (val === undefined || val === null) ? "" : String(val);
+            if (!str) return "";
+            const tail = str.slice(-last);
+            const padLen = Math.max(0, str.length - last);
+            return "•".repeat(padLen) + tail;
+        }
+        fssai_disp.innerText = maskId(v.fssai, 4);
+        pan_disp.innerText = maskId(v.pan, 4);
+        document.getElementById("viewProfile").href = `vendor_profile.html?id=${id}`;
+    })
+    .then(() => { if (skel) skel.style.display = "none"; })
+    .catch(err => {
+        showToast("Unable to load vendor: " + err.message, true);
+        setTimeout(() => location.href = "index.html", 1200);
+    });
+
+fetch(`${API}/risk/${id}`)
+    .then(r => r.json())
+    .then(d => {
+        if (d.risk === "High") {
+            risk.className = "badge badge-danger";
+            risk.innerHTML = `<span class="dot"></span> Risk: High`;
+        } else {
+            risk.className = "badge badge-success";
+            risk.innerHTML = `<span class="dot"></span> Risk: Low`;
+        }
+    })
+    .catch(() => showToast("Risk score unavailable", true));
+</script>
+
+</body>
+</html>

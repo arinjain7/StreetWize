@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Vendors</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="theme.css" rel="stylesheet">
+    <script src="config.js"></script>
+</head>
+
+<body class="min-h-screen p-6">
+
+    <div class="flex items-center justify-end mb-3">
+        <button onclick="logout()" class="text-sm link">Logout</button>
+    </div>
+    <h2 class="text-3xl font-bold mb-4">Nearby Vendors</h2>
+    <div class="mb-4">
+        <div class="input-group">
+            <span class="prefix">🔎</span>
+            <input id="search" type="text" placeholder="Search by name, location or type">
+        </div>
+    </div>
+
+    <div id="list" class="grid gap-4"></div>
+    <script>
+        function logout() {
+            try { localStorage.removeItem("session"); } catch {}
+            location.href = "index.html";
+        }
+    </script>
+
+    <script>
+        // session guard
+        try {
+            const sess = JSON.parse(localStorage.getItem("session") || "{}");
+            if (!sess || sess.role !== "consumer") { setFlash && setFlash("Please login to continue", true); location.href = "login.html?role=consumer"; }
+        } catch { setFlash && setFlash("Please login to continue", true); location.href = "login.html?role=consumer"; }
+
+        function withTimeout(promise, ms = 2500) {
+            const ctrl = new AbortController();
+            const t = setTimeout(() => ctrl.abort(), ms);
+            return Promise.race([
+                promise(ctrl.signal),
+                new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms + 50))
+            ]).finally(() => clearTimeout(t));
+        }
+
+        function renderSkeleton(count = 4) {
+            list.innerHTML = "";
+            for (let i = 0; i < count; i++) {
+                list.innerHTML += `
+        <div class="skeleton-card card-hover">
+          <div class="skeleton skeleton-line" style="width: 40%; margin-bottom:10px;"></div>
+          <div class="skeleton skeleton-line" style="width: 25%;"></div>
+        </div>`;
+            }
+        }
+
+        let allVendors = [];
+
+        async function loadVendors() {
+            const url = `${window.API_BASE}/vendors`;
+            renderSkeleton();
+            try {
+                const r = await withTimeout((signal) => fetch(url, { signal }));
+                if (!r.ok) throw new Error("Failed to load vendors");
+                allVendors = await r.json();
+                if (!Array.isArray(allVendors) || allVendors.length === 0) {
+                    list.innerHTML = `
+        <div class="text-gray-600">No vendors found. Try creating one from Vendor Login.</div>`;
+                    return;
+                }
+                applyFilter("");
+            } catch (_) {
+                list.innerHTML = `
+        <div class="text-red-600">Unable to load vendors. Please check the server.</div>`;
+            }
+        }
+
+        function vendorCard(v) {
+            const typePill = v.type ? `<span class="vendor-pill">${v.type}</span>` : "";
+            return `
+        <a href="vendor_profile.html?id=${v.id}" class="block border card-hover rounded-xl bg-white p-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-bold text-lg">${v.name || "Vendor"}</h3>
+              <p class="text-gray-600">${v.location || ""}</p>
+              <div class="mt-2">${typePill}</div>
+            </div>
+            <div class="text-gray-400 text-xl">›</div>
+          </div>
+        </a>`;
+        }
+
+        function applyFilter(q) {
+            const query = (q || "").toLowerCase().trim();
+            const filtered = !query ? allVendors : allVendors.filter(v => {
+                return (v.name || "").toLowerCase().includes(query)
+                    || (v.location || "").toLowerCase().includes(query)
+                    || (v.type || "").toLowerCase().includes(query);
+            });
+            list.innerHTML = filtered.map(vendorCard).join("");
+            if (filtered.length === 0) {
+                list.innerHTML = `<div class="text-gray-600">No vendors match “${query}”.</div>`;
+            }
+        }
+
+        loadVendors();
+        const search = document.getElementById("search");
+        search.addEventListener("input", () => applyFilter(search.value));
+    </script>
+
+</body>
+
+</html>

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <title>Vendor Onboarding</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="theme.css" rel="stylesheet">
+    <script src="config.js"></script>
+</head>
+
+<body class="min-h-screen flex items-center justify-center">
+
+    <div class="bg-white p-6 rounded-xl card w-96">
+        <div class="flex items-center justify-between mb-3">
+            <button onclick="location.href='index.html'" class="text-sm link">← Back</button>
+            <button onclick="logout()" class="text-sm link">Logout</button>
+        </div>
+        <h2 class="text-2xl font-bold mb-4">Vendor Onboarding</h2>
+
+        <input id="name" class="w-full border p-2 mb-3" placeholder="Stall Name" />
+        <select id="type" class="w-full border p-2 mb-3 bg-white">
+            <option value="" disabled selected>Select Food Category</option>
+            <option value="Chaat & Snacks">Chaat & Snacks</option>
+            <option value="Tiffins (Idli/Dosa)">Tiffins (Idli/Dosa)</option>
+            <option value="Meals & Biryani">Meals & Biryani</option>
+            <option value="Chinese & Fast Food">Chinese & Fast Food</option>
+            <option value="Juice & Tea">Juice & Tea</option>
+        </select>
+
+        <select id="location" class="w-full border p-2 mb-3 bg-white">
+            <option value="" disabled selected>Select Area (Hyderabad)</option>
+            <option value="Gachibowli">Gachibowli</option>
+            <option value="Hitech City">Hitech City</option>
+            <option value="Charminar">Charminar</option>
+            <option value="Kukatpally">Kukatpally</option>
+            <option value="Banjara Hills">Banjara Hills</option>
+            <option value="Jubilee Hills">Jubilee Hills</option>
+            <option value="Secunderabad">Secunderabad</option>
+        </select>
+
+        <input id="pan" class="w-full border p-2 mb-3" placeholder="PAN Number" />
+        <input id="aadhar" class="w-full border p-2 mb-3" placeholder="Aadhaar Number" />
+        <input id="fssai" class="w-full border p-2 mb-4" placeholder="FSSAI License No." />
+
+        <button onclick="submitVendor()" class="w-full btn btn-primary py-2 rounded">
+            Create Profile
+        </button>
+    </div>
+
+    <div id="toast" role="status" aria-live="polite" class="hidden fixed top-5 right-5 max-w-sm px-6 py-4 rounded shadow-lg text-white font-bold z-50">
+    </div>
+
+    <script>
+        const API = window.API_BASE;
+        // session guard
+        try {
+            const sess = JSON.parse(localStorage.getItem("session") || "{}");
+            if (!sess || sess.role !== "vendor") { setFlash && setFlash("Please login to continue", true); location.href = "login.html?role=vendor"; }
+        } catch { setFlash && setFlash("Please login to continue", true); location.href = "login.html?role=vendor"; }
+
+        function showToast(message, isError = false) {
+            const toast = document.getElementById("toast");
+            toast.innerText = message;
+            toast.className = `fixed top-5 right-5 max-w-sm px-6 py-4 rounded shadow-lg text-white font-bold z-50 ${isError ? 'bg-red-500' : 'bg-green-600'}`;
+            toast.classList.remove("hidden");
+            setTimeout(() => toast.classList.add("hidden"), 3000);
+        }
+        try { if (window.consumeFlash) window.consumeFlash(showToast); } catch {}
+
+        function validatePan(pan) {
+            return /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan);
+        }
+
+        function validateAadhaar(aadhaar) {
+            return /^[0-9]{12}$/.test(aadhaar);
+        }
+
+        function validateFssai(fssai) {
+            return /^[0-9]{14}$/.test(fssai);
+        }
+
+        async function submitVendor() {
+            const name = document.getElementById("name").value.trim();
+            const type = document.getElementById("type").value;
+            const location = document.getElementById("location").value;
+            const pan = document.getElementById("pan").value.trim().toUpperCase();
+            const aadhar = document.getElementById("aadhar").value.trim();
+            const fssai = document.getElementById("fssai").value.trim();
+            const submitBtn = document.querySelector("button[onclick='submitVendor()']");
+
+            if (!name || !type || !location || !pan || !aadhar || !fssai)
+                return showToast("Please fill all details including KYC", true);
+
+            if (name.length < 3) return showToast("Stall name must be at least 3 characters", true);
+            if (!validatePan(pan)) return showToast("Invalid PAN format", true);
+            if (!validateAadhaar(aadhar)) return showToast("Aadhaar must be 12 digits", true);
+            if (!validateFssai(fssai)) return showToast("FSSAI must be 14 digits", true);
+
+            try {
+                submitBtn.disabled = true;
+                const originalText = submitBtn.innerText;
+                submitBtn.innerText = "Creating...";
+
+                const res = await fetch(`${API}/vendor`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ name, type, location, pan, aadhar, fssai })
+                });
+                if (!res.ok) {
+                    let msg = `Error ${res.status}`;
+                    try {
+                        const errData = await res.json();
+                        msg = errData.detail || errData.message || msg;
+                    } catch (_) {
+                        try {
+                            const txt = await res.text();
+                            if (txt) msg = txt;
+                        } catch {}
+                    }
+                    showToast(msg, true);
+                    return;
+                }
+                const data = await res.json();
+
+                showToast("Vendor created successfully");
+                // Robust redirect using URL API (avoid String#slice issues)
+                const target = new URL("vendor_created.html", window.location.href);
+                target.searchParams.set("id", String(data.id || ""));
+                target.searchParams.set("ts", String(Date.now()));
+                window.location.assign(target.toString());
+                return;
+            } catch (err) {
+                showToast("Error: " + err.message, true);
+                console.error(err);
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerText = "Create Profile";
+                }
+            }
+        }
+        function logout() {
+            try { localStorage.removeItem("session"); } catch {}
+            location.href = "index.html";
+        }
+    </script>
+
+</body>
+
+</html>
